@@ -1,0 +1,237 @@
+<!--
+ * BeerDash
+ * Copyright (c) 2026 Magnus
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ -->
+<template>
+  <dialog id="spinner" class="loading">
+    <div class="container text-center">
+      <div class="row align-items-center" style="height: 170px">
+        <div class="col">
+          <div class="spinner-border" role="status" style="width: 5rem; height: 5rem">
+            <span class="visually-hidden">{{ t('app.loading') }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div v-if="!global.initialized" class="container text-center">
+    <BsMessage :message="t('app.initializing')" :dismissable="false" alert="info"></BsMessage>
+  </div>
+
+  <BsMenuBar
+    v-if="global.initialized"
+    :disabled="global.disabled"
+    :config-changed="global.configChanged"
+    brand="BeerDash"
+    :menu-items="menuItems"
+    :mdns="config.mdns"
+    :dark-mode="config.dark_mode"
+    @update:dark-mode="handleDarkModeUpdate"
+  />
+
+  <div class="container">
+    <div>
+      <p></p>
+    </div>
+    <BsMessage
+      v-if="!status.connected"
+      :message="t('app.no_response')"
+      :dismissable="false"
+      alert="danger"
+    ></BsMessage>
+
+    <BsMessage
+      v-if="global.isError"
+      :close="close"
+      :dismissable="true"
+      :message="global.messageError"
+      alert="danger"
+    />
+    <BsMessage
+      v-if="global.isWarning"
+      :close="close"
+      :dismissable="true"
+      :message="global.messageWarning"
+      alert="warning"
+    />
+    <BsMessage
+      v-if="global.isSuccess"
+      :close="close"
+      :dismissable="true"
+      :message="global.messageSuccess"
+      alert="success"
+    />
+    <BsMessage
+      v-if="global.isInfo"
+      :close="close"
+      :dismissable="true"
+      :message="global.messageInfo"
+      alert="info"
+    />
+
+    <BsMessage v-if="status.wifi_setup" :dismissable="false" alert="info">
+      {{ t('app.wifi_setup_info') }}
+      <router-link class="alert-link" to="/device/wifi">{{
+        t('app.wifi_setup_link')
+      }}</router-link>
+      {{ t('app.wifi_setup_suffix') }}
+    </BsMessage>
+  </div>
+
+  <router-view v-if="global.initialized" />
+  <BsFooter v-if="global.initialized" :text="t('app.footer')" />
+</template>
+
+<script setup>
+import { onMounted, watch, onBeforeMount, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { sharedHttpClient as http } from '@mp-se/espframework-ui-components'
+import { global, status, config, saveConfigState } from './modules/pinia'
+import { useTimers, logInfo, logError, version } from '@mp-se/espframework-ui-components'
+import { items as menuItems } from './modules/router'
+
+const { t } = useI18n()
+const polling = ref(null)
+const { createInterval, clearManagedInterval } = useTimers()
+
+const close = (alert) => {
+  if (alert == 'danger') global.messageError = ''
+  else if (alert == 'warning') global.messageWarning = ''
+  else if (alert == 'success') global.messageSuccess = ''
+  else if (alert == 'info') global.messageInfo = ''
+}
+
+// Handle dark mode changes
+const handleDarkModeUpdate = (newValue) => {
+  // update the store value
+  config.dark_mode = newValue
+  // fallback: ensure the attribute is set on the document root so Bootstrap theme rules apply
+  try {
+    const root = document.documentElement
+    if (newValue) root.setAttribute('data-bs-theme', 'dark')
+    else root.setAttribute('data-bs-theme', 'light')
+  } catch (e) {
+    console.error('Failed to set data-bs-theme on documentElement', e)
+  }
+}
+
+// Watch for changes to config.dark_mode and apply the selected theme.
+watch(() => config.dark_mode, handleDarkModeUpdate)
+
+const handleDisabledCursor = () => {
+  if (global.disabled) document.body.style.cursor = 'wait'
+  else document.body.style.cursor = 'default'
+}
+
+watch(() => global.disabled, handleDisabledCursor)
+
+function ping() {
+  ;(async () => {
+    const ok = await http.ping()
+    status.connected = ok
+  })()
+}
+
+onBeforeMount(() => {
+  polling.value = createInterval(ping, 7000)
+})
+
+onBeforeUnmount(() => {
+  clearManagedInterval(polling.value)
+})
+
+onMounted(async () => {
+  logInfo('App.onMounted()', `Using espframework version ${version}`)
+
+  if (!global.initialized) {
+    await initializeApp()
+  }
+})
+
+async function initializeApp() {
+  try {
+    showSpinner()
+
+    // Step 1: Authenticate with device (http client owns token)
+    const base = btoa('beerdash:password')
+    const authOk = await http.auth(base)
+    if (!authOk) {
+      global.messageError = t('app.err_auth_failed')
+      return
+    }
+
+    // Step 2: Load feature flags
+    const globalSuccess = await global.load()
+    if (!globalSuccess) {
+      global.messageError = t('app.err_load_features')
+      return
+    }
+
+    // Step 3: Load device status
+    const statusSuccess = await status.load()
+    if (!statusSuccess) {
+      global.messageError = t('app.err_load_status')
+      return
+    }
+
+    // Step 4: Load configuration
+    const configSuccess = await config.load()
+    if (!configSuccess) {
+      global.messageError = t('app.err_load_config')
+      return
+    }
+
+    // Success! Initialize the app
+    saveConfigState()
+    handleDarkModeUpdate(config.dark_mode)
+    global.initialized = true
+  } catch (error) {
+    logError('App.initializeApp()', error)
+    global.messageError = t('app.err_init_failed', { error: error.message })
+  } finally {
+    hideSpinner()
+  }
+}
+
+function showSpinner() {
+  document.querySelector('#spinner').showModal()
+}
+
+function hideSpinner() {
+  document.querySelector('#spinner').close()
+}
+</script>
+
+<style>
+.loading {
+  position: fixed;
+  width: 200px;
+  height: 200px;
+  padding: 10px;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border: 0;
+}
+
+dialog::backdrop {
+  background-color: black;
+  opacity: 60%;
+}
+</style>
