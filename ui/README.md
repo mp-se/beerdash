@@ -80,4 +80,4 @@ Do not edit the copied files, adapt through the app specific modules in `src/mod
 
 ## Firmware integration
 
-After `npm run build` copy `dist/assets/index.js.gz` to `../html/app.js.gz` and `dist/assets/style.css.gz` to `../html/app.css.gz` (done automatically by `script/copy_ui.py` as a pre-build step of the firmware).
+After `npm run build` copy `dist/assets/index.js.gz` to `../html/app.js.gz` and `dist/assets/style.css.gz` to `../html/app.css.gz` before building the firmware (the CI build in `.github/workflows/pio-build.yaml` does this).

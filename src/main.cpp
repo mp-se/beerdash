@@ -42,8 +42,8 @@ constexpr uint32_t CONFIG_MODE_IDLE_MS = 5 * 60 * 1000;
 constexpr uint32_t MIN_SLEEP_MS = 60 * 1000;
 
 #if !defined(USER_SSID)
-#define USER_SSID "Magnus"
-#define USER_PASS "60okkmeb345q0"
+#define USER_SSID ""
+#define USER_PASS ""
 #endif
 
 SerialDebug mySerial;
@@ -122,6 +122,20 @@ void sleepNow() {
   esp_deep_sleep_start();
 }
 
+// Start the access point and show how to reach it. Stays awake until wifi has been set up.
+void startWifiSetup() {
+  Log.notice(F("Main: Entering WIFI Setup." CR));
+  myWebServer.setWifiSetup(true);
+  myWifi.enableImprov(true);
+  myWifi.startAP();
+
+  char ssid[40], pass[40];
+  snprintf(ssid, sizeof(ssid), "Connect to wifi: %s", CFG_AP_SSID);
+  snprintf(pass, sizeof(pass), "Password: %s", CFG_AP_PASS);
+  drawMessage(myDisplay, "Wifi setup", ssid, pass, "Open http://192.168.4.1 and select wifi");
+  myDisplay.refresh();
+}
+
 void setup() {
   // Must be first, a hang or crash before this point cannot be rolled back
   myOtaGuard.checkBootloader();
@@ -160,16 +174,7 @@ void setup() {
   configMode = deepSleep && !cycleOnly;
 
   if (wifiSetupMode) {
-    Log.notice(F("Main: Entering WIFI Setup." CR));
-    myWebServer.setWifiSetup(true);
-    myWifi.enableImprov(true);
-    myWifi.startAP();
-
-    char ssid[40], pass[40];
-    snprintf(ssid, sizeof(ssid), "Connect to wifi: %s", CFG_AP_SSID);
-    snprintf(pass, sizeof(pass), "Password: %s", CFG_AP_PASS);
-    drawMessage(myDisplay, "Wifi setup", ssid, pass, "Open http://192.168.4.1 and select wifi");
-    myDisplay.refresh();
+    startWifiSetup();
   } else {
     Log.notice(F("Main: Connecting to WIFI." CR));
     if (strlen(myConfig.getWifiDirectSSID()) && !cycleOnly) {
@@ -185,6 +190,13 @@ void setup() {
       myWifi.timeSync(myConfig.getTimezone());
     } else {
       Log.error(F("Main: Failed to connect with WIFI." CR));
+      if (!cycleOnly) {
+        // Someone is waiting for the web ui (button wake or deep sleep off), offer the access point
+        Log.notice(F("Main: Wifi connection failed, entering wifi setup." CR));
+        wifiSetupMode = true;
+        configMode = false;
+        startWifiSetup();
+      }
     }
   }
 
