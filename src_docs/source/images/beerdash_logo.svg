@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+  <rect width="800" height="800" fill="#ffffff"/>
+  <defs>
+    <path id="arc" d="M 120 430 A 280 280 0 0 1 680 430"/>
+    <clipPath id="glass"><path d="M 372 322 L 560 322 L 548 470 Q 546 486 530 486 L 402 486 Q 386 486 384 470 Z"/></clipPath>
+  </defs>
+
+  <!-- Badge -->
+  <circle cx="400" cy="400" r="360" fill="#0066ee" stroke="#0a2a66" stroke-width="10"/>
+
+  <!-- Name along the top -->
+  <text font-family="Palatino, 'Palatino Linotype', Georgia, serif" font-style="italic" font-size="112" fill="#1a1a6e" text-anchor="middle">
+    <textPath href="#arc" startOffset="50%">BeerDash</textPath>
+  </text>
+
+  <g transform="translate(-70,52)">
+  <!-- Keg level bars, quarter steps -->
+  <g fill="#5599ff">
+    <rect x="300" y="468" width="70" height="158"/>
+    <rect x="384" y="500" width="70" height="126"/>
+    <rect x="468" y="532" width="70" height="94"/>
+    <rect x="552" y="564" width="70" height="62"/>
+  </g>
+
+  <!-- Mug -->
+  <path d="M 553 345 Q 612 340 612 395 Q 612 450 548 452" fill="none" stroke="#c9ccd1" stroke-width="16" stroke-linecap="round"/>
+  <path d="M 553 345 Q 612 340 612 395 Q 612 450 548 452" fill="none" stroke="#0a2a66" stroke-width="3" stroke-linecap="round" transform="translate(0,0)" opacity="0.5"/>
+  <path d="M 372 322 L 560 322 L 548 470 Q 546 486 530 486 L 402 486 Q 386 486 384 470 Z" fill="#f2a900" stroke="#0a2a66" stroke-width="5"/>
+  <g clip-path="url(#glass)" stroke="#c77c00" stroke-width="3" fill="none" opacity="0.7">
+    <path d="M 410 330 L 410 486 M 466 330 L 466 486 M 520 330 L 520 486"/>
+  </g>
+  <path d="M 388 345 L 396 470" stroke="#ffe08a" stroke-width="8" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- Foam -->
+  <g fill="#ffffff" stroke="#0a2a66" stroke-width="3">
+    <circle cx="384" cy="318" r="30"/>
+    <circle cx="422" cy="296" r="36"/>
+    <circle cx="470" cy="286" r="38"/>
+    <circle cx="516" cy="298" r="34"/>
+    <circle cx="552" cy="318" r="28"/>
+  </g>
+  <g fill="#ffffff">
+    <rect x="372" y="300" width="188" height="40"/>
+  </g>
+  <path d="M 396 338 Q 400 372 414 340 M 478 336 Q 484 392 500 338" fill="#ffffff" stroke="#0a2a66" stroke-width="3"/>
+  <path d="M 396 338 Q 400 372 414 340 M 478 336 Q 484 392 500 338" fill="#ffffff" stroke="none"/>
+  </g>
+</svg>
