@@ -114,8 +114,8 @@ void sleepNow() {
   const uint32_t awake = millis();
   const uint32_t sleepMs = interval > awake + MIN_SLEEP_MS ? interval - awake : MIN_SLEEP_MS;
 
-  Log.notice(F("Main: Device was awake for %d.%03d s, going to deep sleep for %d s." CR),
-             awake / 1000, awake % 1000, sleepMs / 1000);
+  Log.notice(F("Main: Device was awake for %d ms, going to deep sleep for %d s." CR), awake,
+             sleepMs / 1000);
 
   myWifi.stopDoubleReset();  // Sleeping is not a reset, do not leave a pending reset count
   myOtaGuard.markValid();    // The firmware has completed a full cycle
