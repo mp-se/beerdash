@@ -63,14 +63,22 @@ uint32_t configModeStart = 0;
 
 RTC_DATA_ATTR bool displayHasData = false;  // Kept in deep sleep, the panel is showing beers already
 
+// Update the kegs from BrewGraph (sample data without a token). Returns false if there is nothing
+// to show, a failed fetch keeps what was fetched before.
+bool updateKegs() {
+  if (strlen(myConfig.getBrewgraphToken()) == 0) {
+    myKegs.loadSample();
+    return true;
+  }
+  return (myWifi.isConnected() && myKegs.fetch(myConfig)) || myKegs.size() > 0;
+}
+
 // Update the data and redraw the display. Takes a few seconds since e-paper is slow.
 void refreshDisplay() {
   Log.notice(F("Main: Refreshing display, free heap=%d." CR), ESP.getFreeHeap());
   lastRefresh = millis();
 
-  if (strlen(myConfig.getBrewgraphToken()) == 0) {
-    myKegs.loadSample();
-  } else if (!(myWifi.isConnected() && myKegs.fetch(myConfig)) && myKegs.size() == 0) {
+  if (!updateKegs()) {
     if (displayHasData) {
       Log.warning(F("Main: Could not fetch the tap list, keeping what is on the display." CR));
       return;  // The panel keeps its image without power
@@ -214,6 +222,7 @@ void setup() {
 
   if (configMode) {
     configModeStart = millis();
+    updateKegs();  // The web ui shows the kegs, the display shows how to reach the ui
     drawConfigMode();
   } else if (!wifiSetupMode) {
     refreshDisplay();  // Show sample data until a token has been entered
