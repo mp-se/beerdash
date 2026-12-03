@@ -14,14 +14,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: ammaraskar/sphinx-action@master
+      - uses: actions/setup-python@v5
         with:
-          docs-folder: "src_docs/"
-          pre-build-command: |
-            pip install --upgrade pip
-            pip install -r requirements.txt
-            pip list
-          build-command: "sphinx-build -b html ./source ../docs"
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: src_docs/requirements.txt
+
+      - name: Build documentation
+        run: |
+          pip install -r src_docs/requirements.txt
+          sphinx-build -b html src_docs/source docs
 
       - name: Commit documentation changes
         if: github.event_name == 'push'
