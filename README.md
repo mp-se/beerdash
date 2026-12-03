@@ -4,6 +4,8 @@ E-ink companion for BrewGraph. Shows what is on tap (up to 4 kegs: beer name, st
 much is left) on a Waveshare ESP32-S3-ePaper-3.97 (800x480, black/white). Enter your BrewGraph public token in the
 web ui (Integration - BrewGraph). Without a token, sample data is shown.
 
+Documentation: https://mp-se.github.io/beerdash/
+
 ## Build and flash
 
 ```bash
